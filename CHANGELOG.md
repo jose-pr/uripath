@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The `uripath` command runs through `duho.run`, with the error line written by
+  the root's `_report_error_`. Its statuses and its stderr lines are unchanged,
+  except under `DUHO_TRACEBACK`: a wrong invocation raised by a command (`cp -r`
+  with `-`) now ends with status 2 and `uripath: error: <message>`, as it does
+  without the variable, where it ended with status 1 and
+  `uripath: UsageError: <message>`.
+
 ## [0.1.1] - 2026-10-17
 
 ### Changed

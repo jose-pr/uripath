@@ -5,8 +5,8 @@ from __future__ import annotations
 import sys as _sys
 import typing as _ty
 
-from duho import AUTO, Cli, DefaultsFormatter
-from duho import main as _main
+from duho import AUTO, Cli, CommandError, DefaultsFormatter
+from duho import run as _run
 
 from .cp import Cp
 from .read import Read
@@ -14,8 +14,15 @@ from .rm import Rm
 from .sync import Sync
 from .write import Write
 
-#: The status of Ctrl-C (128 + 2).
-_EXIT_INTERRUPTED = 130
+
+def _report(message: str, code: int, error: Exception) -> None:
+    """The line of an error that ends a command: duho's own for an invocation
+    error, `uripath: <Type>: <message>` for anything the operation raised."""
+    if isinstance(error, CommandError):
+        if message:
+            print(f"uripath: error: {message}", file=_sys.stderr)
+        return
+    print(f"uripath: {type(error).__name__}: {message}", file=_sys.stderr)
 
 
 class Uripath(Cli):
@@ -30,22 +37,11 @@ class Uripath(Cli):
         2: "the invocation was wrong",
         130: "interrupted",
     }
+    _errors_ = {Exception: 1}
+    _report_error_ = staticmethod(_report)
     _subcommands_ = [Read, Write, Rm, Cp, Sync]
 
 
 def run(argv: "_ty.Optional[_ty.Sequence[str]]") -> int:
     """Parse `argv`, run the command it names and return its exit status."""
-    try:
-        status = _main(Uripath, None if argv is None else list(argv))
-    except SystemExit as stop:
-        # The parser exits through SystemExit: 0 after --help and --version,
-        # 2 on a usage error.
-        if stop.code is None:
-            return 0
-        return stop.code if isinstance(stop.code, int) else 2
-    except KeyboardInterrupt:
-        return _EXIT_INTERRUPTED
-    except Exception as error:
-        print(f"uripath: {type(error).__name__}: {error}", file=_sys.stderr)
-        return 1
-    return 0 if status is None else int(status)
+    return _run(Uripath, None if argv is None else list(argv), exit=False)

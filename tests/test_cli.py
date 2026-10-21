@@ -681,3 +681,20 @@ def test_no_message_carries_the_password_of_a_uri(
     assert status == 1
     assert "Refused" in err or "refused" in err
     assert secret not in err and secret.encode() not in out
+
+
+def test_a_wrong_invocation_ends_with_2_under_the_traceback_switch(run, monkeypatch):
+    monkeypatch.setenv("DUHO_TRACEBACK", "1")
+    status, _, err = run("cp", "-r", "-", "t.bin", stdin=b"x")
+    assert status == 2
+    assert err == "uripath: error: --recursive cannot copy from or to '-'\n"
+
+
+def test_an_operation_failure_is_one_line_under_the_traceback_switch(
+    run, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("DUHO_TRACEBACK", "1")
+    status, _, err = run("read", str(tmp_path / "missing.txt"))
+    assert status == 1
+    assert err.startswith("uripath: FileNotFoundError: ")
+    assert err.count("\n") == 1
