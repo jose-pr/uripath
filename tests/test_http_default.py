@@ -14,7 +14,7 @@ import pytest
 import uripath
 from http_fakes import FakeTransport, reply
 from uripath import URIPath
-from pathapi.http import TRANSPORT_ENV, HTTPTransport
+from pathapi.http import TRANSPORT_ENV, HTTPTransport, _transports, transport_names
 from uripath.schemes import HTTPBackend
 
 _SRC = pathlib.Path(uripath.__file__).resolve().parent.parent
@@ -51,7 +51,18 @@ def test_a_value_that_is_not_a_choice_is_a_value_error_naming_the_choices(
     with pytest.raises(ValueError) as excinfo:
         backend.transport
     message = str(excinfo.value)
-    assert VARIABLE in message and "'builtin'" in message and "'requests'" in message
+    assert VARIABLE in message and "'builtin'" in message
+    # The choices are the transports installed here, `builtin` and whatever a
+    # distribution declares: `requests` is one only when its plugin is present.
+    assert all(f"{name!r}" in message for name in transport_names())
+
+
+def test_the_choices_name_a_transport_that_a_distribution_declares(monkeypatch):
+    monkeypatch.setattr(_transports, "_declared", lambda: {"requests": None})
+    monkeypatch.setenv(VARIABLE, "urllib3")
+    with pytest.raises(ValueError) as excinfo:
+        HTTPBackend().transport
+    assert "'builtin', 'requests'" in str(excinfo.value)
 
 
 def test_a_path_reports_a_bad_setting_when_it_sends_not_when_it_is_built(monkeypatch):
