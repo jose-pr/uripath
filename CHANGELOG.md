@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.1.2] - 2026-10-22
+## [0.1.2] - 2026-12-25
 
 ### Changed
 
