@@ -15,7 +15,7 @@ import pytest
 
 uritools = pytest.importorskip("uritools")
 hypothesis = pytest.importorskip("hypothesis")
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from uripath import URI, Query, _rfc3986
@@ -742,6 +742,10 @@ def _outcome(call):
 @given(text=_any_text)
 @settings(max_examples=1000)
 def test_split_matches_urisplit(text):
+    # `split` follows the RFC 3986 appendix B expression, where a fragment ends
+    # at a newline (tests/test_rfc3986.py); uritools 6.1.5 keeps the newline and
+    # what follows, so a newline after the first `#` is outside the comparison.
+    assume("\n" not in text.partition("#")[2])
     assert tuple(_rfc3986.split(text)) == tuple(uritools.urisplit(text))
 
 
