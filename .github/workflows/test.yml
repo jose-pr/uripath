@@ -161,27 +161,10 @@ jobs:
         with:
           python-version: "3.9"
       - name: Pin every declared dependency to its floor
-        shell: python
+        # tomli reads pyproject.toml on 3.9.
         run: |
-          import re
-          import subprocess
-          import sys
-
-          subprocess.run([sys.executable, "-m", "pip", "install", "-q", "tomli"], check=True)
-          import tomli
-
-          project = tomli.load(open("pyproject.toml", "rb"))["project"]
-          specs = list(project.get("dependencies", []))
-          for extra, deps in project.get("optional-dependencies", {}).items():
-              if extra not in ("dev", "docs"):
-                  specs += deps
-          pins = []
-          for spec in specs:
-              m = re.match(r"^\s*([A-Za-z0-9._-]+)(\[[^\]]*\])?\s*[^;]*?>=\s*([^,;\s]+)", spec)
-              if m:
-                  pins.append("%s==%s" % (m.group(1), m.group(3)))
-          open("floors.txt", "w").write("\n".join(pins) + "\n")
-          print("\n".join(pins) or "(no floors declared)")
+          python -m pip install -q tomli
+          python tools/floor_constraints.py
       - name: Install pathapi from the git ref, if one is set
         if: ${{ env.CORE_REF != '' }}
         # Without a ref the release is installed at its floor, below.
