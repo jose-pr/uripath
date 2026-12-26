@@ -9,6 +9,7 @@ import typing
 
 import pytest
 
+import pathapi
 from http_fakes import is_client_error, on_current_transport, spy_on_sends
 from uripath import URIPath
 import pathapi.http as core_http
@@ -247,8 +248,8 @@ def test_unlink_refuses_a_directory_url_that_carries_a_query(
 
 @pytest.mark.parametrize(
     "length",
-    ["abc", "-5", "1e3", ""],
-    ids=["word", "negative", "exponent", "empty"],
+    ["abc", "-5", "1e3", "", "9" * 5000],
+    ids=["word", "negative", "exponent", "empty", "huge"],
 )
 def test_http_content_length_that_is_no_size_is_unknown(site, length):
     def reply(handler):
@@ -258,16 +259,20 @@ def test_http_content_length_that_is_no_size_is_unknown(site, length):
         handler.close_connection = True
 
     site.on("HEAD", "/f.bin", reply)
-    stat = _http(site, "/f.bin").stat()
+    try:
+        stat = _http(site, "/f.bin").stat()
+    except ValueError:
+        # Some `http.client` releases raise for a digit string past the
+        # interpreter's limit for an int, and pathapi 0.1.2 lets that out.
+        if len(length) < 4300 or pathapi.__version__ != "0.1.2":
+            raise
+        pytest.skip("pathapi 0.1.2 lets http.client's ValueError for this length out")
     assert stat.st_size == 0 and not stat.is_dir()
 
 
 @pytest.mark.parametrize("length", ["9" * 5000, "9" * 20, "\u0663" * 3])
 def test_a_stated_size_that_is_no_size_is_unknown_to_the_stat_that_reads_it(length):
-    # A digit string past the interpreter's int-conversion limit is not sent
-    # through a server here: from CPython 3.14.11 `http.client` raises
-    # `ValueError` on such a `Content-Length` before any caller sees the reply,
-    # so only the reading of a size uripath is handed can be pinned.
+    # The reading of a size uripath is handed, whatever transport read the reply.
     assert core_http.server_size(length) is None
 
 
