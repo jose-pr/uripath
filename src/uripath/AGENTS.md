@@ -603,10 +603,12 @@ header under "HTTP requests". This section is what the paths add.
   `PermissionError`, 409 → `FileExistsError` (`FileNotFoundError` for
   writes), other → `OSError(EIO)` with the status. A transport's
   `TimeoutError` and `ConnectionError` are re-raised naming the path, with
-  no cause. Text that came from the server and goes into a message (a reason
-  phrase, a `Location`, a rate-limit header, the `href` of a failed `DAVURIPath`
-  member) is shown with control, line-separator and bidirectional characters
-  escaped (`\x1b` for ESC) and cut to 120 characters (200 for a URL).
+  no cause. The refusals the `data:`, `http:` and `dav:` paths make themselves
+  carry `errno`, `strerror` and `filename`, which is the path as `str()` shows
+  it (no password). Text that came from the server and goes into a message (a
+  reason phrase, a `Location`, a rate-limit header, the `href` of a failed
+  `DAVURIPath` member) is shown with control, line-separator and bidirectional
+  characters escaped (`\x1b` for ESC) and cut to 120 characters (200 for a URL).
 
 ### `DAVURIPath` — `dav:`, `davs:` (`uripath.schemes`)
 

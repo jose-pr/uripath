@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The errors a `data:`, `http:` or `dav:` path raises itself carry `errno`,
+  `strerror` and `filename`.** A `data:` URI with no comma or listed, `unlink()` of a
+  missing `http:` file, `rmdir()` of what is not a directory and a `dav:` `stat()` whose
+  reply holds nothing had all three `None` (`ENOENT`, `ENOTDIR`); a directory index
+  over the size limit, a body cut short, a patch-mode append to a file of unknown size, a
+  `PROPFIND` reply that cannot be used and a `dav:` delete or move that failed in part had
+  no `filename`. `filename` is the path as `str()` shows it, and the exception types are
+  the same. `str(error)` is now the usual `[Errno 2] No such file or directory: 'url'`
+  form, with the file name after the message, and `error.args[0]` is the number: code that
+  read the URL from either reads `error.filename`.
+
 ## [0.1.2] - 2026-12-25
 
 ### Changed

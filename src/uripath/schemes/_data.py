@@ -75,7 +75,9 @@ class DataURIPath(URIPath):
             text += "?" + _rfc3986.decode(str(self.query), ERRORS)
         header, sep, data = text.partition(",")
         if not sep:
-            raise FileNotFoundError(self)
+            from pathapi.http import os_error
+
+            raise os_error(FileNotFoundError, self)
         # `.path` is already percent-decoded exactly once (and, for data:, not
         # dot-normalized), with any non-UTF-8 byte carried as a surrogate: re-encode, do
         # not unquote a second time ("100%2525" must give b"100%25").
@@ -96,4 +98,6 @@ class DataURIPath(URIPath):
 
     @_providers.primitive
     def _listdir(self):
-        raise NotADirectoryError(self)
+        from pathapi.http import os_error
+
+        raise os_error(NotADirectoryError, self)

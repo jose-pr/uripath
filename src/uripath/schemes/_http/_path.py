@@ -111,6 +111,7 @@ class HTTPURIPath(URIPath):
             _errno.EFBIG,
             f"Directory index of {self} is larger than {limit} bytes "
             "(MAX_REPLY_BYTES)",
+            str(self),
         )
         stated = server_size(req.headers.get("Content-Length"))
         if stated is not None and stated > limit:
@@ -305,7 +306,7 @@ class HTTPURIPath(URIPath):
                 drop_body(resp)
                 if missing_ok:
                     return
-                raise FileNotFoundError(self)
+                raise os_error(FileNotFoundError, self)
             _accept(resp)
 
     def rmdir(self):
@@ -313,7 +314,7 @@ class HTTPURIPath(URIPath):
         # alike from `_listdir()`: without this check rmdir() of a file would DELETE it
         # instead of raising NotADirectoryError.
         if not self.is_dir():
-            raise NotADirectoryError(self)
+            raise os_error(NotADirectoryError, self)
         # `_scandir()`, not the raw `_listdir()`: a listing's own "."/".."
         # rows are not children and must not make an empty directory
         # look non-empty.

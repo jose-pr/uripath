@@ -57,8 +57,8 @@ mutant(
 mutant(
     "http-rmdir-of-a-file",
     "schemes/_http/_path.py",
-    "        if not self.is_dir():\n            raise NotADirectoryError(self)\n",
-    "        if False:\n            raise NotADirectoryError(self)\n",
+    "        if not self.is_dir():\n            raise os_error(NotADirectoryError, self)\n",
+    "        if False:\n            raise os_error(NotADirectoryError, self)\n",
     "tests/test_http.py::test_http_rmdir_on_file_raises_notadirectoryerror",
     "HTTPURIPath.rmdir() sends DELETE for a file",
 )
@@ -73,8 +73,8 @@ mutant(
 mutant(
     "http-delete-answered-404-with-missing-ok",
     "schemes/_http/_path.py",
-    "                if missing_ok:\n                    return\n                raise FileNotFoundError(self)\n",
-    "                if False:\n                    return\n                raise FileNotFoundError(self)\n",
+    "                if missing_ok:\n                    return\n                raise os_error(FileNotFoundError, self)\n",
+    "                if False:\n                    return\n                raise os_error(FileNotFoundError, self)\n",
     "tests/test_http.py::test_http_unlink_missing_ok_accepts_a_delete_answered_404",
     "unlink(missing_ok=True) raises for a DELETE answered 404",
 )

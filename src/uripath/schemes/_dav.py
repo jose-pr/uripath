@@ -135,8 +135,8 @@ def _raise_for_multistatus(resp, path) -> None:
     )
     message = f"Partial failure for {path}: {detail}"
     if failures and all(code in (401, 403, 423) for _href, code in failures):
-        raise PermissionError(_errno.EACCES, message)
-    raise OSError(_errno.EIO, message)
+        raise PermissionError(_errno.EACCES, message, str(path))
+    raise OSError(_errno.EIO, message, str(path))
 
 
 class _DAVWriteStream(_UploadStream):
@@ -246,7 +246,9 @@ class DAVURIPath(HTTPURIPath):
             # A non-WebDAV endpoint or proxy answering 200 with HTML or other XML: an I/O error,
             # so `exists()`/`is_dir()` report False instead of leaking a SyntaxError subclass,
             # and a login page is not an empty directory.
-            raise OSError(_errno.EIO, f"Invalid PROPFIND response for {self}")
+            raise OSError(
+                _errno.EIO, f"Invalid PROPFIND response for {self}", str(self)
+            )
         return root, resp.url or self._wire_uri()
 
     def stat(self, *, follow_symlinks=True, walk_up_last_modified=False):
@@ -258,7 +260,7 @@ class DAVURIPath(HTTPURIPath):
         root = self._propfind(depth="0")
         responses = root.findall("D:response", _NS)
         if not responses:
-            raise FileNotFoundError(self)
+            raise os_error(FileNotFoundError, self)
         _href, is_dir, size, lm = _parse_response(responses[0])
         return FileStat(st_size=size, st_mtime=_httpdate.parsedate(lm), is_dir=is_dir)
 
@@ -304,6 +306,7 @@ class DAVURIPath(HTTPURIPath):
                 _errno.EIO,
                 f"The PROPFIND reply for {self} names neither the collection "
                 "nor any member of it",
+                str(self),
             )
         if selves and not any(selves):
             # The "." entry describing self, per RFC 4918. A Depth:1

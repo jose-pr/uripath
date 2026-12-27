@@ -53,7 +53,9 @@ class _ResponseReader(_io.RawIOBase):
                 return next(self._chunks, b"")
             except OSError as error:
                 if type(error) is OSError and error.errno == _errno.EIO:
-                    raise OSError(_errno.EIO, f"{error.strerror} for {path}") from None
+                    raise OSError(
+                        _errno.EIO, f"{error.strerror} for {path}", str(path)
+                    ) from None
                 raise
 
     def readinto(self, buffer):
@@ -181,6 +183,7 @@ class HTTPAppendStream(_UploadStream):
                         _errno.EIO,
                         f"Cannot append to {path} in patch mode: the HEAD reply "
                         "has no Content-Length, so the end of the file is unknown",
+                        str(path),
                     )
                 self._start_offset = stat.st_size
                 self._existed = True
